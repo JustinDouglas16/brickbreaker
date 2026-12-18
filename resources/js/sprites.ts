@@ -14,6 +14,7 @@ export const traps = [
     'Ghost',
     'Fragile',
     'Heavy',
+    'Reverse',
     'Reinforce',
 ];
 const colors = [0xff526e, 0xff924c, 0xffda50, 0x55e798, 0x44cff8, 0xb389ff];

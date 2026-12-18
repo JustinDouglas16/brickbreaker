@@ -117,7 +117,8 @@ export function start(
     function move(e: PointerEvent) {
         if (e.pointerType === 'touch' && !e.buttons) return;
         const box = parent.getBoundingClientRect();
-        target = ((e.clientX - box.left) * 600) / box.width;
+        const x = ((e.clientX - box.left) * 600) / box.width;
+        target = s.effects.Reverse ? 600 - x : x;
     }
     window.addEventListener('keydown', key);
     window.addEventListener('keyup', up);
@@ -232,7 +233,7 @@ export function start(
         const dir =
             Number(keys.has('ArrowRight') || keys.has('KeyD')) -
             Number(keys.has('ArrowLeft') || keys.has('KeyA'));
-        if (dir) target = paddle + dir * 520 * dt;
+        if (dir) target = paddle + (f.Reverse ? -dir : dir) * 520 * dt;
         const limit = f.Heavy ? 265 * dt : 600;
         paddle = Phaser.Math.Clamp(
             paddle + Phaser.Math.Clamp(target - paddle, -limit, limit),

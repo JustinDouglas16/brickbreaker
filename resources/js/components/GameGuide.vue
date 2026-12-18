@@ -35,6 +35,7 @@ const descriptions: Record<string, string> = {
     Ghost: 'Makes the paddle faint for 8 seconds.',
     Fragile: 'Removes your shield immediately.',
     Heavy: 'Slows paddle movement for 8 seconds.',
+    Reverse: 'Flips left and right for 8 seconds. Move right to steer left, or left to steer right.',
     Reinforce: 'Adds one hit and 100 points to up to three eligible bricks.',
 };
 const vSprite: Directive<HTMLCanvasElement, string | (typeof bricks)[number]> =
