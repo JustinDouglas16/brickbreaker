@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Auth;
+namespace Tests\StarterKit\Auth;
 
 use App\Models\User;
 use Illuminate\Auth\Notifications\VerifyEmail;
