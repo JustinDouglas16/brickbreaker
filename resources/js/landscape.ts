@@ -1,4 +1,4 @@
-export function landscape(canvas: HTMLCanvasElement) {
+export function landscape(canvas: HTMLCanvasElement, world = 0) {
     const w = (canvas.width = 480),
         h = (canvas.height = 300);
     const c = canvas.getContext('2d')!;
@@ -75,6 +75,44 @@ export function landscape(canvas: HTMLCanvasElement) {
                   ? '#ffa6cc40'
                   : '#35236455',
         );
+    }
+
+    if (world === 1) {
+        for (let x = 0; x < w; x += 17) {
+            const y = Math.floor(110 + rand() * 85);
+            rect(x, y, 16, 224 - y, '#151530');
+            rect(x + 7, y - 12, 1, 12, '#121328');
+            for (let j = y + 4; j < 220; j += 6)
+                for (let i = x + 2; i < x + 15; i += 4)
+                    if (rand() < 0.52)
+                        rect(i, j, 2, 3, rand() < 0.4 ? '#ffd78f' : '#7dc5ef');
+        }
+        return;
+    }
+    if (world === 2) {
+        for (const side of [1, -1]) {
+            const base = side === 1 ? 12 : 468;
+            for (let y = 0; y < 115; y++)
+                rect(
+                    base + side * 32 * (y / 115) ** 2,
+                    290 - y,
+                    5,
+                    2,
+                    '#211535',
+                );
+            for (let i = -3; i <= 3; i++)
+                for (let t = 0; t < 42; t++)
+                    rect(
+                        base + side * (32 + i * t * 0.45),
+                        175 - Math.sin(t * 0.075) * 22 + t * Math.abs(i) * 0.22,
+                        5,
+                        6,
+                        '#211535',
+                    );
+            for (let x = 0; x < 135; x++)
+                rect(base + side * (x - 14), 269 + x * 0.19, 2, 45, '#211535');
+        }
+        return;
     }
     for (let layer = 0; layer < 2; layer++)
         for (let x = 0; x < w; x++) {

@@ -1,0 +1,25 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ScoresTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_scores_require_a_valid_single_use_ticket(): void
+    {
+        $row = ['player_name' => 'JUS', 'score' => 100, 'level_reached' => 1, 'max_combo' => 1, 'bricks_destroyed' => 1, 'duration_seconds' => 1];
+        $this->postJson('/scores', $row + ['ticket' => 'fake'])->assertUnprocessable();
+        $row['ticket'] = $this->postJson('/runs')->assertOk()->json('ticket');
+        $this->postJson('/scores', array_replace($row, ['score' => 999999]))->assertUnprocessable();
+        $this->postJson('/scores', $row)->assertNoContent();
+        $this->postJson('/scores', $row)->assertConflict();
+        $this->getJson('/scores?period=daily')->assertJsonPath('0.player_name', 'JUS');
+        $this->travel(8)->days();
+        $this->getJson('/scores?period=weekly')->assertJsonCount(0);
+        $this->getJson('/scores')->assertJsonCount(1);
+    }
+}
