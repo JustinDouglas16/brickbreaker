@@ -7,12 +7,21 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
 
 class RunController extends Controller
 {
     public function start()
     {
         return ['ticket' => Crypt::encryptString(Str::uuid().'|'.time())];
+    }
+
+    public function leaderboard(Request $request)
+    {
+        return Inertia::render('Leaderboard', [
+            'scores' => $this->index($request),
+            'period' => $request->query('period', 'all'),
+        ]);
     }
 
     public function index(Request $request)
@@ -22,7 +31,7 @@ class RunController extends Controller
         };
 
         return DB::table('game_runs')->when($since, fn ($q) => $q->where('created_at', '>=', $since))
-            ->orderByDesc('score')->orderBy('created_at')->limit(10)->get(['player_name', 'score', 'level_reached']);
+            ->orderByDesc('score')->orderBy('created_at')->orderBy('id')->limit(10)->get(['player_name', 'score', 'level_reached']);
     }
 
     public function store(Request $request)

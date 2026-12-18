@@ -14,15 +14,12 @@ const s = reactive(initial()),
     board = ref<HTMLElement>(),
     dialog = ref<HTMLDialogElement>();
 const panel = ref(''),
-    period = ref('All-time'),
-    rows = ref<Row[]>([]),
     status = ref(''),
-    initials = ref(''),
+    initials = ref('AAA'),
+    saving = ref(false),
     posted = ref(false),
     record = ref(false);
 const data = reactive({
-    checkpoint: 0,
-    points: 0,
     history: [] as Row[],
     stats: {
         Games: 0,
@@ -46,6 +43,7 @@ function persist() {
 }
 async function api(path: string, body?: object) {
     const response = await fetch('/' + path, {
+        signal: AbortSignal.timeout(10000),
         method: body ? 'POST' : 'GET',
         headers: {
             Accept: 'application/json',
@@ -66,15 +64,19 @@ function event(name: string, value = 0) {
         posted.value = false;
         status.value = '';
         record.value = false;
-        ticket = s.classic
-            ? api('runs', {})
-                  .then((r) => r.ticket)
-                  .catch(() => '')
-            : Promise.resolve('');
+        initials.value = initials.value
+            .toUpperCase()
+            .replace(/[^A-Z]/g, '')
+            .padEnd(3, 'A')
+            .slice(0, 3);
+        try {
+            localStorage.setItem('brick-name', initials.value);
+        } catch {}
+        ticket = api('runs', {})
+            .then((r) => r.ticket)
+            .catch(() => '');
     }
     if (name === 'save') {
-        data.checkpoint = s.level;
-        data.points = s.score;
         st.Level = Math.max(st.Level, s.level);
     }
     if (name === 'record') {
@@ -86,47 +88,25 @@ function event(name: string, value = 0) {
     if (name === 'clear') {
         st.Fastest = Math.min(st.Fastest || Infinity, Math.ceil(value));
         if (s.level === 30) st.Completions++;
-        data.checkpoint = s.level + 1;
-        data.points = s.score;
     }
     if (name === 'end') {
         st.Bricks += s.hits;
         st.Combo = Math.max(st.Combo, s.peak);
         st.Seconds += Math.ceil(s.time);
         data.history.push({
-            player_name: s.classic ? 'YOU' : 'CON',
+            player_name: initials.value,
             score: s.score,
             level_reached: s.level,
         });
         data.history.sort((a, b) => b.score - a.score);
         data.history.splice(10);
+        if (s.score) void submit();
     }
     persist();
-}
-async function rank(tab: string) {
-    period.value = tab;
-    rows.value = [];
-    status.value = '';
-    if (tab === 'Personal') {
-        rows.value = data.history;
-        return;
-    }
-    status.value = 'Loading…';
-    try {
-        const result = await api('scores?period=' + tab.toLowerCase());
-        if (period.value === tab) {
-            rows.value = result;
-            status.value = '';
-        }
-    } catch {
-        if (period.value === tab)
-            status.value = 'Scores unavailable. Try again later.';
-    }
 }
 function show(title: string) {
     if (s.mode === 'playing') game?.pause();
     panel.value = title;
-    if (title === 'High scores') void rank('All-time');
     dialog.value?.showModal();
     dialog.value?.scrollTo(0, 0);
 }
@@ -136,6 +116,7 @@ async function submit() {
         status.value = 'Enter three letters';
         return;
     }
+    saving.value = true;
     status.value = 'Saving…';
     try {
         await api('scores', {
@@ -151,6 +132,8 @@ async function submit() {
         status.value = 'Score saved!';
     } catch {
         status.value = 'Global save failed. Saved locally.';
+    } finally {
+        saving.value = false;
     }
 }
 onMounted(async () => {
@@ -162,10 +145,14 @@ onMounted(async () => {
         },
     );
     try {
-        Object.assign(
-            data,
-            JSON.parse(localStorage.getItem('brick-profile') || '{}'),
-        );
+        const saved = JSON.parse(localStorage.getItem('brick-profile') || '{}');
+        data.history = saved.history ?? [];
+        Object.assign(data.stats, saved.stats);
+        initials.value =
+            localStorage.getItem('brick-name') ||
+            Array.from({ length: 3 }, () =>
+                String.fromCharCode(65 + Math.floor(Math.random() * 26)),
+            ).join('');
         s.best = Number(localStorage.getItem('brick-best')) || 0;
         s.sound = localStorage.getItem('brick-sound') !== 'off';
     } catch {}
@@ -241,22 +228,17 @@ onUnmounted(() => {
                         <button @click="game?.begin()">
                             <Play fill="currentColor" />PLAY CLASSIC
                         </button>
-                        <nav>
-                            <button
-                                v-if="data.checkpoint"
-                                @click="
-                                    game?.begin(
-                                        data.checkpoint,
-                                        data.points,
-                                        false,
-                                    )
+                        <label class="name"
+                            >Public initials
+                            <input
+                                v-model="initials"
+                                maxlength="3"
+                                @focus="
+                                    ($event.target as HTMLInputElement).select()
                                 "
-                            >
-                                Continue · LV {{ data.checkpoint }}
-                            </button>
-                            <button @click="show('High scores')">
-                                High scores
-                            </button>
+                        /></label>
+                        <nav>
+                            <a href="/leaderboard">Global leaderboard</a>
                             <button @click="show('Statistics')">
                                 Statistics
                             </button>
@@ -286,21 +268,20 @@ onUnmounted(() => {
                                 >{{ s.score }} PTS · LV {{ s.level }} ·
                                 {{ s.peak }} COMBO</small
                             >
-                            <form
-                                v-if="s.classic && s.score && !posted"
-                                @submit.prevent="submit"
+                            <button
+                                v-if="s.score && !posted && !saving"
+                                @click="submit"
                             >
-                                <input
-                                    v-model="initials"
-                                    maxlength="3"
-                                    aria-label="Three initials"
-                                    placeholder="AAA"
-                                />
-                                <button :disabled="status === 'Saving…'">
-                                    Save score
-                                </button>
-                            </form>
-                            <small>{{ status }}</small>
+                                Retry save
+                            </button>
+                            <small role="status">{{ status }}</small>
+                            <template v-if="!saving"
+                                ><button @click="game?.begin()">
+                                    Play again</button
+                                ><a href="/leaderboard"
+                                    >Global leaderboard</a
+                                ></template
+                            >
                         </template>
                         <template v-else-if="s.mode === 'clear'">
                             <p>
@@ -335,10 +316,7 @@ onUnmounted(() => {
                             >
                                 How to play
                             </button>
-                            <button
-                                :disabled="status === 'Saving…'"
-                                @click="game?.menu()"
-                            >
+                            <button :disabled="saving" @click="game?.menu()">
                                 Main menu
                             </button>
                         </nav>
@@ -424,6 +402,11 @@ onUnmounted(() => {
             </form>
             <h2 id="panelTitle">{{ panel }}</h2>
             <template v-if="panel === 'Changelog'">
+                <h3>v0.3 - Global leaderboard</h3>
+                <p>
+                    Scores save automatically under your public initials. Each
+                    new run starts at level one.
+                </p>
                 <h3>v0.2 · Arcade update</h3>
                 <p>
                     30 levels, blast challenges every ten stages and endless
@@ -450,42 +433,6 @@ onUnmounted(() => {
                     Sound {{ s.sound ? 'ON' : 'OFF' }}
                 </button> </template
             ><GameGuide v-else-if="panel === 'How to play'" />
-            <template v-else>
-                <div class="tabs">
-                    <button
-                        v-for="tab in [
-                            'All-time',
-                            'Weekly',
-                            'Daily',
-                            'Personal',
-                        ]"
-                        :key="tab"
-                        :aria-pressed="period === tab"
-                        @click="rank(tab)"
-                    >
-                        {{ tab }}
-                    </button>
-                </div>
-                <p v-if="!rows.length">{{ status || 'No scores yet.' }}</p>
-                <table v-else>
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>Name</th>
-                            <th>Score</th>
-                            <th>Level</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-for="(row, i) in rows" :key="i">
-                            <td>{{ i + 1 }}</td>
-                            <td>{{ row.player_name }}</td>
-                            <td>{{ row.score }}</td>
-                            <td>{{ row.level_reached }}</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </template>
         </dialog>
     </main>
 </template>
@@ -832,16 +779,6 @@ dialog button {
     font-size: 14px;
     padding: 5px;
 }
-.tabs {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-}
-table {
-    width: 100%;
-    text-align: center;
-    margin-top: 12px;
-}
 @media (max-width: 600px) {
     .prompt nav button {
         padding: 1cqw;
@@ -852,5 +789,29 @@ table {
     .overlay {
         top: 50%;
     }
+}
+
+.prompt a,
+.name {
+    display: block;
+    font: 700 max(13px, 2.5cqw) 'Space Mono';
+    padding: 0.65cqw;
+    color: #bcecff;
+}
+.prompt a:hover {
+    color: #ffda59;
+}
+.name {
+    margin-top: 2cqw;
+}
+.name input {
+    margin: 0 0 0 1cqw;
+    padding: 0.25cqw;
+    width: 5ch;
+    text-align: center;
+    color: white;
+}
+.overlay a {
+    margin-top: 2cqw;
 }
 </style>

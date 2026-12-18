@@ -83,22 +83,26 @@ export function start(
         s.mode = 'playing';
         beep(520);
     }
-    function begin(n = 1, score = 0, classic = true) {
+    function begin() {
         if (document.activeElement instanceof HTMLButtonElement)
             document.activeElement.blur();
         Object.assign(s, initial(), {
-            score,
-            classic,
             best: s.best,
             sound: s.sound,
         });
-        level(n);
+        level(1);
         event('start');
         activate();
     }
     function key(e: KeyboardEvent) {
         if (document.querySelector('dialog[open]')) return;
-        if (e.code === 'Space' && e.target instanceof HTMLButtonElement) return;
+        if (
+            e.target instanceof HTMLInputElement ||
+            (e.code === 'Space' &&
+                (e.target instanceof HTMLButtonElement ||
+                    e.target instanceof HTMLAnchorElement))
+        )
+            return;
         if (['ArrowLeft', 'ArrowRight', 'Space'].includes(e.code))
             e.preventDefault();
         keys.add(e.code);

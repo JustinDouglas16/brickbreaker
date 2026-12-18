@@ -22,4 +22,18 @@ class ScoresTest extends TestCase
         $this->getJson('/scores?period=weekly')->assertJsonCount(0);
         $this->getJson('/scores')->assertJsonCount(1);
     }
+
+    public function test_leaderboard_ranks_runs_from_different_players(): void
+    {
+        foreach (['JUS' => 100, 'MAX' => 300] as $name => $score) {
+            $ticket = $this->postJson('/runs')->json('ticket');
+            $this->postJson('/scores', ['player_name' => $name, 'score' => $score, 'level_reached' => 1, 'max_combo' => 1, 'bricks_destroyed' => $score / 100, 'duration_seconds' => 1, 'ticket' => $ticket])->assertNoContent();
+            $this->flushSession();
+        }
+        $this->get('/leaderboard')->assertOk()->assertInertia(fn ($page) => $page
+            ->component('Leaderboard')->has('scores', 2)
+            ->where('scores.0.player_name', 'MAX')->where('scores.1.player_name', 'JUS'));
+        $this->travel(2)->days();
+        $this->get('/leaderboard?period=daily')->assertInertia(fn ($page) => $page->has('scores', 0));
+    }
 }

@@ -11,7 +11,6 @@ export const initial = () => ({
     time: 0,
     bonus: 0,
     record: false,
-    classic: true,
     held: false,
     effects: {} as Record<string, number>,
     notice: '',

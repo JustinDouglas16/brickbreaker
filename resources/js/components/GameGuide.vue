@@ -35,7 +35,8 @@ const descriptions: Record<string, string> = {
     Ghost: 'Makes the paddle faint for 8 seconds.',
     Fragile: 'Removes your shield immediately.',
     Heavy: 'Slows paddle movement for 8 seconds.',
-    Reverse: 'Flips left and right for 8 seconds. Move right to steer left, or left to steer right.',
+    Reverse:
+        'Flips left and right for 8 seconds. Move right to steer left, or left to steer right.',
     Reinforce: 'Adds one hit and 100 points to up to three eligible bricks.',
 };
 const vSprite: Directive<HTMLCanvasElement, string | (typeof bricks)[number]> =
@@ -120,16 +121,16 @@ const vSprite: Directive<HTMLCanvasElement, string | (typeof bricks)[number]> =
             </p>
         </details>
         <details>
-            <summary>Lives and continues</summary>
+            <summary>Lives and game over</summary>
             <p>
                 Start with three lives. Missing the last ball costs one. Earn a
                 life every five levels, up to five. Losing a life or changing
                 levels clears active effects.
             </p>
             <p>
-                Classic starts at level one and qualifies for global rankings.
-                Continue restores your saved level and score with three lives.
-                Continued scores stay on this device.
+                After your last life, your score and initials go to the global
+                leaderboard. Play again starts a new run at level one with zero
+                points.
             </p>
         </details>
     </div>

@@ -5,11 +5,14 @@ import { initializeFlashToast } from '@/lib/flashToast';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
+const pages = import.meta.glob<DefineComponent>(
+    ['./pages/Welcome.vue', './pages/Leaderboard.vue'],
+    { import: 'default' },
+);
+
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
-    resolve: import.meta.glob<DefineComponent>('./pages/Welcome.vue', {
-        import: 'default',
-    })['./pages/Welcome.vue'],
+    resolve: (name) => pages['./pages/' + name + '.vue'](),
     withApp: (app) => {
         app.directive('focus', {
             mounted: (el: HTMLElement, shouldFocus) => {

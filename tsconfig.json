@@ -118,5 +118,5 @@
         // "skipDefaultLibCheck": true,                      /* Skip type checking .d.ts files that are included with TypeScript. */
         "skipLibCheck": true /* Skip type checking all .d.ts files. */
     },
-    "include": ["resources/js/app.ts", "resources/js/pages/Welcome.vue", "resources/js/**/*.d.ts"]
+    "include": ["resources/js/app.ts", "resources/js/pages/Welcome.vue", "resources/js/pages/Leaderboard.vue", "resources/js/**/*.d.ts"]
 }

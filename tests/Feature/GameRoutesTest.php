@@ -11,7 +11,7 @@ class GameRoutesTest extends TestCase
         $routes = collect(app('router')->getRoutes()->getRoutes())
             ->map(fn ($route) => implode('|', $route->methods()).' '.$route->uri());
 
-        $this->assertEqualsCanonicalizing(['GET|HEAD /', 'GET|HEAD up', 'GET|HEAD scores', 'POST runs', 'POST scores'], $routes->all());
+        $this->assertEqualsCanonicalizing(['GET|HEAD /', 'GET|HEAD up', 'GET|HEAD leaderboard', 'GET|HEAD scores', 'POST runs', 'POST scores'], $routes->all());
         $this->get('/up')->assertOk();
         $this->get('/login')->assertNotFound();
         $this->post('/register')->assertNotFound();
