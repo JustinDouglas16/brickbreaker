@@ -1,4 +1,5 @@
 ﻿<script setup lang="ts">
+import GameGuide from '../components/GameGuide.vue';
 import { Head } from '@inertiajs/vue3';
 import { onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { Volume2, VolumeX, Pause, Play } from '@lucide/vue';
@@ -127,6 +128,7 @@ function show(title: string) {
     panel.value = title;
     if (title === 'High scores') void rank('All-time');
     dialog.value?.showModal();
+    dialog.value?.scrollTo(0, 0);
 }
 async function submit() {
     const player_name = initials.value.toUpperCase();
@@ -258,7 +260,9 @@ onUnmounted(() => {
                             <button @click="show('Statistics')">
                                 Statistics
                             </button>
-                            <button @click="show('Settings')">Settings</button>
+                            <button @click="show('How to play')">
+                                How to play</button
+                            ><button @click="show('Settings')">Settings</button>
                         </nav>
                     </div>
                     <div v-else-if="s.mode === 'playing'" class="hud">
@@ -326,6 +330,12 @@ onUnmounted(() => {
                         >
                         <nav v-if="s.mode !== 'clear'">
                             <button
+                                v-if="s.mode === 'paused'"
+                                @click="show('How to play')"
+                            >
+                                How to play
+                            </button>
+                            <button
                                 :disabled="status === 'Saving…'"
                                 @click="game?.menu()"
                             >
@@ -375,6 +385,13 @@ onUnmounted(() => {
                         move</span
                     ><span class="mobile">Drag to move</span>
                     <button
+                        v-if="s.mode === 'playing' || s.mode === 'ready'"
+                        aria-label="How to play"
+                        title="How to play"
+                        @click="show('How to play')"
+                    >
+                        ?</button
+                    ><button
                         aria-label="Toggle sound"
                         :aria-pressed="s.sound"
                         @click="
@@ -431,23 +448,8 @@ onUnmounted(() => {
             <template v-else-if="panel === 'Settings'">
                 <button @click="s.sound = !s.sound">
                     Sound {{ s.sound ? 'ON' : 'OFF' }}
-                </button>
-                <p>
-                    Move with arrows, mouse or drag. Tap or press Space to
-                    launch. Press P to pause.
-                </p>
-                <p>
-                    Classic starts at level one. Continue restores your last
-                    level and score with three lives. Only fresh classic runs
-                    can enter global rankings.
-                </p>
-                <p>
-                    Green capsules give wide paddle, multiball, fire, magnet,
-                    shield, life, double points or slow motion. Red capsules
-                    shrink, speed up, fade or slow the paddle, break shields or
-                    reinforce bricks.
-                </p>
-            </template>
+                </button> </template
+            ><GameGuide v-else-if="panel === 'How to play'" />
             <template v-else>
                 <div class="tabs">
                     <button
